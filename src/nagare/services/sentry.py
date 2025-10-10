@@ -25,6 +25,7 @@ from nagare.services import plugin
 SPECS = {
     type(None): lambda v: 'string(default=None)',
     list: lambda v: 'list(default=list())',
+    frozenset: lambda v: 'list(default=list())',
     bool: lambda v: f'boolean(default={v})',
     int: lambda v: f'integer(default={v})',
     float: lambda v: f'float(default={v})',

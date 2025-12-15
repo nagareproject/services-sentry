@@ -157,35 +157,37 @@ class Sentry(plugin.Plugin):
         'sentry_sdk.integrations.argv:ArgvIntegration',
     }
 
-    CONFIG_SPEC = dict(
-        plugin.Plugin.CONFIG_SPEC,
-        dsn='string',
-        simplified='boolean(default=True, help="simplified or full traceback")',
-        release='string(default="$app_version")',
-        integrations='string_list(default=list({}))'.format(
-            ', '.join(f'"{integration}"' for integration in DEFAULT_INTEGRATIONS)
-        ),
-        user_feedback={
-            'activated': 'boolean(default=False)',
-            'lang': 'string(default=None)',
-            'title': 'string(default=None)',
-            'subtitle': 'string(default=None)',
-            'subtitle2': 'string(default=None)',
-            'label_name': 'string(default=None)',
-            'label_email': 'string(default=None)',
-            'label_comments': 'string(default=None)',
-            'label_close': 'string(default=None)',
-            'label_submit': 'string(default=None)',
-            'error_generic': 'string(default=None)',
-            'error_form_entry': 'string(default=None)',
-            'success_message': 'string(default=None)',
-        },
-        tags={'application': 'string(default="$app_name")', '___many___': 'string()'},
-        **{
+    CONFIG_SPEC = (
+        plugin.Plugin.CONFIG_SPEC
+        | {
+            'dsn': 'string',
+            'simplified': 'boolean(default=True, help="simplified or full traceback")',
+            'release': 'string(default="$app_version")',
+            'integrations': 'string_list(default=list({}))'.format(
+                ', '.join(f'"{integration}"' for integration in DEFAULT_INTEGRATIONS)
+            ),
+            'user_feedback': {
+                'activated': 'boolean(default=False)',
+                'lang': 'string(default=None)',
+                'title': 'string(default=None)',
+                'subtitle': 'string(default=None)',
+                'subtitle2': 'string(default=None)',
+                'label_name': 'string(default=None)',
+                'label_email': 'string(default=None)',
+                'label_comments': 'string(default=None)',
+                'label_close': 'string(default=None)',
+                'label_submit': 'string(default=None)',
+                'error_generic': 'string(default=None)',
+                'error_form_entry': 'string(default=None)',
+                'success_message': 'string(default=None)',
+            },
+            'tags': {'application': 'string(default="$app_name")', '___many___': 'string()'},
+        }
+        | {
             name: SPECS[type(value)](value)
             for name, value in sentry_sdk.consts.DEFAULT_OPTIONS.items()
             if not name.startswith(('_', 'dsn', 'dist', 'default_integrations', 'integrations', 'transport', 'release'))
-        },
+        }
     )
 
     def __init__(

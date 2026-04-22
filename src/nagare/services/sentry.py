@@ -1,5 +1,5 @@
 # --
-# Copyright (c) 2008-2025 Net-ng.
+# Copyright (c) 2014-2026 Net-ng.
 # All rights reserved.
 #
 # This software is licensed under the BSD License, as described in
@@ -275,7 +275,7 @@ class Sentry(plugin.Plugin):
             event_id = capture_exception(simplified=self.simplified)
 
             if status_code and self.user_feedback['activated'] and event_id:
-                feedback_config = dict(self.user_feedback, eventId=event_id)
+                feedback_config = self.user_feedback | {'eventId': event_id}
                 current_lang = get_current_lang()
                 if ('lang' not in self.user_feedback) and (current_lang is not None):
                     feedback_config['lang'] = current_lang

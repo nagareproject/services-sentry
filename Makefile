@@ -30,4 +30,4 @@ doc:
 
 
 wheel:
-	uvx build --wheel
+	uv build --wheel

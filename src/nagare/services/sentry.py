@@ -66,9 +66,11 @@ try:
         if user is None:
             user_infos = {}
         else:
-            credentials = user.credentials.copy()
-            for password in ('password', 'passwd', 'pass'):
-                credentials.pop(password, None)
+            credentials = {
+                k: v
+                for k, v in user.credentials.items()
+                if k not in {'password', 'passwd', 'pass', 'token', 'secret', 'key'}
+            }
 
             user_infos = {'id': user.id, 'repr': str(user), 'credentials': credentials}
 
@@ -157,6 +159,32 @@ class Sentry(plugin.Plugin):
         'sentry_sdk.integrations.argv:ArgvIntegration',
     }
 
+    # These settings roughly replicate the `send_default_pii=False` data collection of Sentry<3.0
+    NO_DATA_COLLECTION = {
+        'user_info': False,
+        'http_bodies': [],
+        'graphql': {'document': False, 'variables': False},
+        'gen_ai': {'inputs': False, 'outputs': False},
+        'mcp': {'inputs': False, 'outputs': False},
+        'database_query_data': False,
+        'queues': False,
+        'stack_frame_variables': {'mode': 'denylist'},
+        'http_headers': {
+            'request': {
+                'mode': 'denylist',
+                'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
+            },
+        },
+        'cookies': {
+            'mode': 'denylist',
+            'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
+        },
+        'url_query_params': {
+            'mode': 'denylist',
+            'terms': ['forwarded', '-ip', 'remote-', 'via', '-user'],
+        },
+    }
+
     CONFIG_SPEC = (
         plugin.Plugin.CONFIG_SPEC
         | {
@@ -166,6 +194,7 @@ class Sentry(plugin.Plugin):
             'integrations': 'string_list(default=list({}))'.format(
                 ', '.join(f'"{integration}"' for integration in DEFAULT_INTEGRATIONS)
             ),
+            'send_default_pii': 'boolean(default=False)',
             'user_feedback': {
                 'activated': 'boolean(default=False)',
                 'lang': 'string(default=None)',
@@ -186,7 +215,9 @@ class Sentry(plugin.Plugin):
         | {
             name: SPECS[type(value)](value)
             for name, value in sentry_sdk.consts.DEFAULT_OPTIONS.items()
-            if not name.startswith(('_', 'dsn', 'dist', 'default_integrations', 'integrations', 'transport', 'release'))
+            if not name.startswith(
+                ('_', 'dsn', 'dist', 'default_integrations', 'integrations', 'transport', 'release', 'data_collection')
+            )
         }
     )
 
@@ -219,7 +250,6 @@ class Sentry(plugin.Plugin):
         )
         self.dsn = dsn
         self.simplified = simplified
-        self.send_default_pii = send_default_pii
         self.tags = tags
         self.security_service = security_service
         self.user_feedback = {
@@ -235,9 +265,11 @@ class Sentry(plugin.Plugin):
         if config['before_breadcrumb']:
             config['before_breadcrumb'] = reference.load_object(config['before_breadcrumb'])[0]
 
+        if not send_default_pii:
+            config['data_collection'] = self.NO_DATA_COLLECTION
+
         sentry_sdk.init(
             dsn,
-            send_default_pii=send_default_pii,
             default_integrations=False,
             integrations=[reference.load_object(integration)[0]() for integration in integrations],
             **config,
@@ -253,11 +285,13 @@ class Sentry(plugin.Plugin):
 
         tags.update(self.tags)
 
-        if self.send_default_pii:
+        client_options = sentry_sdk.get_client().options
+        send_default_pii = client_options['data_collection']['user_info']
+        if send_default_pii:
             event['user'] = event_from_user()
 
         if request is not None:
-            RequestExtractor(request).extract_into_event(event, self.send_default_pii)
+            RequestExtractor(request).extract_into_event(event, send_default_pii)
 
         return event
 

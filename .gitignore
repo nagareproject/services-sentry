@@ -19,4 +19,7 @@ build
 dist
 htmlcov
 nbproject
-
+/public
+.ruff_cache
+/.user-env
+/doc/_build

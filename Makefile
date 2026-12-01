@@ -1,33 +1,33 @@
 .PHONY: doc tests
 
 clean:
-	@rm -rf build dist
+	@rm -rf build dist public .ruff_cache .pytest_cache
 	@rm -rf src/*.egg-info
 	@find src \( -name '*.py[co]' -o -name '__pycache__' \) -delete
 	@rm -rf doc/_build/*
 
 upgrade-precommit:
-	python -m pre_commit autoupdate
+	uvx pre-commit autoupdate
 
-install-dev: clean
-	python -m pip install -e '.[dev']
+install: clean
 	git init
-	python -m pre_commit install
+	uvx pre-commit install
 	$(MAKE) upgrade-precommit
 
 tests:
-	python -m pytest
+	uvx pytest
 
 qa:
-	python -m ruff check src
-	python -m ruff format --check src
+	uvx ruff check src
+	uvx ruff format --check src
 
 qa-fix:
-	python -m ruff check --fix src
-	python -m ruff format src
+	uvx ruff check --fix src
+	uvx ruff format src
 
 doc:
-	python -m sphinx.cmd.build -b html doc doc/_build
+	uvx --from sphinx --with sphinx-rtd-theme sphinx-build -b html doc doc/_build
+
 
 wheel:
-	python -m pip wheel -w dist --no-deps .
+	uvx build --wheel

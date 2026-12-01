@@ -19,8 +19,8 @@ dynamic = ['version', 'entry-points']
 description = 'Sentry service'
 authors = [{ name = 'Net-ng' }, { email = 'contact@net-ng.com' }]
 license = { file = 'LICENSE.txt' }
-requires-python = '>=3.9'
-dependencies = ['sentry-sdk', 'nagare-services', 'nagare-server']
+requires-python = '>=3.10'
+dependencies = ['sentry-sdk==3.0', 'nagare-services', 'nagare-server']
 
 [project.readme]
 file = 'README.rst'
@@ -28,16 +28,6 @@ content-type = 'text/x-rst'
 
 [tool.setuptools.dynamic]
 entry-points = { file = 'entry-points.txt' }
-
-[project.optional-dependencies]
-dev = [
-    'sphinx',
-    'sphinx_rtd_theme',
-    'pre-commit',
-    'ruff',
-    'pytest',
-    'twine',
-]
 
 [project.urls]
 Homepage = 'https://nagare.org'
